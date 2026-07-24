@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCHEDULER</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap');
+
+  :root[data-theme="dark"]{
+    --bg:#0a0a0c; --panel:#131318; --panel-2:#1a1a20; --text:#f4f4f5; --muted:#9ca3af;
+    --border:#26262c; --border-strong:#3a3a42; --accent:#3b82f6; --accent-hover:#2563eb;
+    --weekend-bg:rgba(244,63,94,.10); --weekend-head:rgba(244,63,94,.20); --weekend-text:#fda4af;
+    --shift-bg:#16273f; --shift-text:#7cb2ff; --shift-border:#2f6fd6;
+    --vac-bg:#2a2205; --vac-text:#fbbf24; --vac-border:#a97706;
+    --sick-bg:#320c0c; --sick-text:#f87171; --sick-border:#c02626;
+    --res-bg:#241238; --res-text:#c891fc; --res-border:#8b33d8;
+    --danger:#f43f5e; --ok:#22c55e; --warn:#f59e0b;
+  }
+  :root[data-theme="light"]{
+    --bg:#f1f1f3; --panel:#ffffff; --panel-2:#f7f7f8; --text:#0a0a0c; --muted:#5c5c66;
+    --border:#e2e2e6; --border-strong:#18181b; --accent:#1d4ed8; --accent-hover:#1e40af;
+    --weekend-bg:#ffe9ec; --weekend-head:#ffd3d9; --weekend-text:#9f1239;
+    --shift-bg:#dbeafe; --shift-text:#1d4ed8; --shift-border:#93c5fd;
+    --vac-bg:#fef3c7; --vac-text:#92600a; --vac-border:#fcd34d;
+    --sick-bg:#fee2e2; --sick-text:#b91c1c; --sick-border:#fca5a5;
+    --res-bg:#f3e8ff; --res-text:#6b21a8; --res-border:#d8b4fe;
+    --danger:#dc2626; --ok:#16a34a; --warn:#b45309;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'JetBrains Mono',monospace;background:var(--bg);color:var(--text);padding:22px;transition:background .15s,color .15s}
+  header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;border-bottom:2px solid var(--border-strong);padding-bottom:14px;margin-bottom:18px}
+  h1{font-size:1.6rem;font-weight:800;letter-spacing:-.04em;text-transform:uppercase}
+  h1 .tag{font-size:.7rem;font-weight:600;color:var(--muted);letter-spacing:.1em;margin-left:10px}
+  .header-actions{display:flex;align-items:center;gap:10px}
+  .btn{font-family:inherit;font-size:.72rem;font-weight:700;padding:9px 13px;border:1px solid var(--border-strong);background:transparent;color:var(--text);cursor:pointer;text-transform:uppercase;letter-spacing:.05em;transition:background .12s,border-color .12s}
+  .btn:hover{background:var(--panel-2)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:var(--accent-hover)}
+  .controls{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;background:var(--panel);padding:14px 16px;border:1px solid var(--border-strong);margin-bottom:14px}
+  .cg{display:flex;flex-direction:column;gap:5px}
+  label{font-size:.62rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.09em}
+  select,input{font-family:inherit;font-size:.8rem;padding:8px 10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-weight:500;border-radius:0}
+  select:focus,input:focus{outline:1px solid var(--accent);outline-offset:-1px}
+  .range-box{display:flex;gap:7px;align-items:center;background:var(--bg);padding:7px;border:1px solid var(--border-strong)}
+  .divider{width:1px;align-self:stretch;background:var(--border-strong);margin:0 2px}
+  .table-wrap{background:var(--panel);border:1px solid var(--border-strong);overflow-x:auto}
+  table{border-collapse:collapse;text-align:center;font-size:.8rem;width:max-content;min-width:100%}
+  th,td{border:1px solid var(--border);padding:5px 3px;min-width:46px}
+  thead th{background:var(--panel-2);font-weight:700;color:var(--muted);font-size:.66rem;text-transform:uppercase}
+  th.sticky,td.sticky{position:sticky;left:0;background:var(--panel);z-index:2;text-align:left;padding:7px 9px;min-width:210px;border-right:2px solid var(--border-strong)}
+  thead th.sticky{z-index:3;background:var(--panel-2)}
+  .emp-row{display:flex;align-items:center;gap:6px}
+  .emp-name{flex:1;font-weight:700;font-size:.82rem;padding:4px 6px;border:1px solid transparent;background:transparent;color:var(--text);min-width:0}
+  .emp-name:hover{border-color:var(--border)}
+  .emp-name:focus{border-color:var(--accent);background:var(--bg)}
+  .target-input{width:52px;padding:4px;font-size:.72rem;text-align:center;border:1px solid var(--border)}
+  .weekend{background:var(--weekend-bg)}
+  th.weekend{background:var(--weekend-head)!important;color:var(--weekend-text)!important}
+  td.today{box-shadow:inset 0 0 0 2px var(--accent)}
+  .cell{padding:7px 0;font-weight:700;font-size:.78rem;text-align:center;color:var(--muted);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+  .cell:hover{outline:2px solid var(--accent);outline-offset:-2px}
+  .brushes{display:flex;gap:4px}
+  .brush{font-family:inherit;font-weight:800;font-size:.8rem;width:34px;height:34px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);cursor:pointer;border-radius:0}
+  .brush.active{outline:2px solid var(--accent);outline-offset:-2px}
+  .brush[data-b="SHIFT"]{color:var(--shift-text)}.brush[data-b="VACATION"]{color:var(--vac-text)}.brush[data-b="SICK"]{color:var(--sick-text)}.brush[data-b="RESERVED"]{color:var(--res-text)}
+  .s-SHIFT{background:var(--shift-bg);color:var(--shift-text);border-color:var(--shift-border)}
+  .s-VACATION{background:var(--vac-bg);color:var(--vac-text);border-color:var(--vac-border)}
+  .s-SICK{background:var(--sick-bg);color:var(--sick-text);border-color:var(--sick-border)}
+  .s-RESERVED{background:var(--res-bg);color:var(--res-text);border-color:var(--res-border)}
+  .locked-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);vertical-align:middle;margin-left:3px;opacity:.0}
+  .ctx{min-width:40px;font-size:.7rem;font-weight:700;color:var(--muted);background:repeating-linear-gradient(45deg,transparent,transparent 5px,rgba(128,128,128,.05) 5px,rgba(128,128,128,.05) 10px)}
+  th.ctx{font-size:.58rem;color:var(--muted);opacity:.85}
+  td.ctx.s-SHIFT{color:var(--shift-text)} td.ctx.s-VACATION{color:var(--vac-text)} td.ctx.s-SICK{color:var(--sick-text)} td.ctx.s-RESERVED{color:var(--res-text)}
+  .ctx:last-of-type{border-right:2px dashed var(--border-strong)}
+  .sum{font-weight:700;font-size:.74rem;background:var(--panel-2);min-width:60px;border-left:1px solid var(--border-strong)}
+  .versions{margin-top:16px}
+  .versions:empty{display:none}
+  .versions h3{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px}
+  .vtable{border-collapse:collapse;font-size:.74rem;background:var(--panel);border:1px solid var(--border-strong)}
+  .vtable th,.vtable td{border:1px solid var(--border);padding:7px 12px;text-align:center;min-width:110px}
+  .vtable th{background:var(--panel-2);color:var(--text);font-weight:700}
+  .vtable td.lbl{text-align:left;font-weight:700;background:var(--panel-2);min-width:120px}
+  .vbtn{font-size:.62rem;padding:5px 10px}
+  .warn{color:var(--danger);font-weight:800}
+  .ok{color:var(--ok)}
+  tfoot td{background:var(--panel-2);font-weight:700;font-size:.74rem}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:.7rem;color:var(--muted);align-items:center}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .chip{display:inline-block;width:13px;height:13px;border:1px solid}
+  .chip.SHIFT{background:var(--shift-bg);border-color:var(--shift-border)}
+  .chip.VACATION{background:var(--vac-bg);border-color:var(--vac-border)}
+  .chip.SICK{background:var(--sick-bg);border-color:var(--sick-border)}
+  .chip.RESERVED{background:var(--res-bg);border-color:var(--res-border)}
+  .notes{margin-top:12px;font-size:.72rem;color:var(--muted);line-height:1.6}
+  .notes b{color:var(--text)}
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--panel);border:2px solid var(--accent);color:var(--text);padding:12px 18px;font-weight:700;font-size:.8rem;z-index:999;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:340px}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.err{border-color:var(--danger)}
+  .toast.warnb{border-color:var(--warn)}
+</style>
+</head>
+<body>
+<header>
+  <h1>SCHEDULER<span class="tag">v4 · 4-person roster</span></h1>
+  <div class="header-actions">
+    <button class="btn" onclick="toggleTheme()">Mode: <span id="themeLabel">DARK</span></button>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="cg"><label>Year</label><select id="yearSelect"></select></div>
+  <div class="cg"><label>Month</label><select id="monthSelect"></select></div>
+  <div class="cg">
+    <label>Wrong month? Copy / move to</label>
+    <div style="display:flex;gap:6px">
+      <select id="moveTarget"></select>
+      <button class="btn" onclick="copyToMonth(false)" title="Copy these entries to that month (keep this one too)">Copy</button>
+      <button class="btn" onclick="copyToMonth(true)" title="Move these entries there and clear this month">Move</button>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="cg">
+    <label>Paint brush · click or drag cells</label>
+    <div class="brushes" id="brushes">
+      <button class="brush active" data-b="SHIFT" title="Work">W</button>
+      <button class="brush" data-b="VACATION" title="Vacation">V</button>
+      <button class="brush" data-b="SICK" title="Sick">S</button>
+      <button class="brush" data-b="RESERVED" title="Reserved">R</button>
+      <button class="brush" data-b="OFF" title="Off / clear">–</button>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="cg">
+    <label>Bulk range entry</label>
+    <div class="range-box">
+      <select id="rEmp"></select>
+      <select id="rType">
+        <option value="VACATION">Vacation (V)</option>
+        <option value="RESERVED">Reserved (R)</option>
+        <option value="SICK">Sick (S)</option>
+        <option value="SHIFT">Work (W)</option>
+        <option value="OFF">Clear (-)</option>
+      </select>
+      <select id="rStart" style="width:60px"></select><span>to</span><select id="rEnd" style="width:60px"></select>
+      <button class="btn" onclick="applyRange()">Apply</button>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="cg">
+    <label>Reserved days / person allowance</label>
+    <input type="number" id="resAllow" value="3" min="0" max="31" style="width:70px" onchange="render()">
+  </div>
+  <div class="cg">
+    <label>Presets & search depth</label>
+    <div style="display:flex;gap:6px">
+      <button class="btn" onclick="savePreset()" title="Save this month in the browser">Save</button>
+      <button class="btn" onclick="loadPreset()" title="Load this month from the browser">Load</button>
+      <button class="btn" onclick="exportFile()" title="Download all months as a backup file">⭳ File</button>
+      <button class="btn" onclick="document.getElementById('fileIn').click()" title="Restore from a backup file">⭱ File</button>
+      <input type="file" id="fileIn" accept="application/json,.json" style="display:none" onchange="importFile(this.files[0]);this.value='';">
+      <select id="iters" title="Search depth (more restarts = smoother, slower)">
+        <option value="1">Fast</option>
+        <option value="2" selected>Balanced</option>
+        <option value="4">Thorough</option>
+        <option value="8">Max</option>
+      </select>
+    </div>
+  </div>
+  <div class="cg" style="margin-left:auto">
+    <label>&nbsp;</label>
+    <div style="display:flex;gap:8px">
+      <button class="btn primary" onclick="runAuto()">Auto-Schedule</button>
+      <button class="btn" onclick="saveOption()" title="Save current schedule as a comparison option">Save option</button>
+      <button class="btn" onclick="undo()" title="Undo last change">↶ Undo</button>
+      <button class="btn" onclick="exportCSV()">Export CSV</button>
+      <button class="btn" onclick="clearAll()">Clear</button>
+    </div>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table id="tbl"><thead id="thead"></thead><tbody id="tbody"></tbody><tfoot id="tfoot"></tfoot></table>
+</div>
+
+<div class="legend">
+  <span><span class="chip SHIFT"></span>W · Shift (9.5h)</span>
+  <span><span class="chip VACATION"></span>V · Vacation</span>
+  <span><span class="chip SICK"></span>S · Sick</span>
+  <span><span class="chip RESERVED"></span>R · Reserved (good-will)</span>
+  <span>·  Off</span>
+</div>
+<div class="notes" id="notes"></div>
+<div class="versions" id="versions"></div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ============ CONSTANTS ============ */
+const SHIFT_HOURS = 9.5, MAX_STREAK = 4;
+const FAIR_W = 40;   // weight for weekend-fairness term in the optimizer cost
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MON3 = MONTHS.map(m=>m.slice(0,3));
+const STATUSES = ["OFF","SHIFT","RESERVED","VACATION","SICK"];
+const SHORT = {OFF:"-",SHIFT:"W",RESERVED:"R",VACATION:"V",SICK:"S"};
+const LOCKABLE = {SHIFT:true,RESERVED:true,VACATION:true,SICK:true,OFF:false};
+
+/* ============ STATE ============ */
+let names = ["Employee 1","Employee 2","Employee 3","Employee 4"];
+let targets = [160,160,160,160];
+let data = {};    // dateKey -> {0:val,...}
+let locked = {};  // dateKey -> {0:bool,...}  (user-set V/S/R/W stay put)
+let carry = [0,0,0,0];   // consecutive work-days carried in from the previous month (per employee)
+let undoStack = [];      // JSON snapshots for one-step-back undo (per month)
+let history = [];        // saved schedule versions for the current month (max 3, for comparison)
+let months = {};         // "y_m" -> {data,locked} — EVERY edited month is kept here, so switching months never loses work
+let curYM = '';          // which month is currently loaded into data/locked
+
+/* ============ HELPERS ============ */
+const yearSel=document.getElementById('yearSelect'), monthSel=document.getElementById('monthSelect');
+const nowY=new Date().getFullYear();
+for(let y=nowY;y<=nowY+2;y++) yearSel.add(new Option(y,y));
+yearSel.value=nowY;
+MONTHS.forEach((m,i)=>monthSel.add(new Option(m,i)));
+monthSel.value=new Date().getMonth();
+yearSel.addEventListener('change',switchMonth);
+monthSel.addEventListener('change',switchMonth);
+
+const dim=(y,m)=>new Date(y,m+1,0).getDate();
+const key=(y,m,d)=>`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+function coverageRange(y,m,d){ const w=new Date(y,m,d).getDay(); if(w===0)return[1,1]; if(w===6)return[2,2]; return[2,3]; }
+function isWork(v){return v==="SHIFT";}
+
+function toast(msg,type=''){ const t=document.getElementById('toast'); t.className='toast '+(type); t.textContent=msg; requestAnimationFrame(()=>t.classList.add('show')); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),3200); }
+
+/* Previous-month carry-in: read the saved preset for the prior month and measure each
+   employee's run of consecutive work-days ending on the last day, plus the last two days
+   for display. Schedules are planned in order, so we only look backwards. */
+function computeCarry(y,m){
+  let pm=m-1,py=y; if(pm<0){pm=11;py--;}
+  let pdata=null, pN=dim(py,pm);
+  if(months[py+'_'+pm]) pdata=months[py+'_'+pm].data;   // prefer the live working month
+  else { try{ const s=localStorage.getItem(`sched_preset_${py}_${pm}`); if(s) pdata=JSON.parse(s).data; }catch(e){} }
+  const ci=[0,0,0,0];
+  for(let e=0;e<4;e++){ let c=0; for(let d=pN;d>=1;d--){ const row=pdata&&pdata[key(py,pm,d)]; if(row&&row[e]==="SHIFT")c++; else break; } ci[e]=c; }
+  const disp=[]; for(let d=Math.max(1,pN-1);d<=pN;d++){ const vals=[]; for(let e=0;e<4;e++){ const row=pdata&&pdata[key(py,pm,d)]; vals.push(row?row[e]:null); } disp.push({label:`${MON3[pm]} ${d}`,wd:new Date(py,pm,d).toLocaleDateString('en-US',{weekday:'narrow'}),vals}); }
+  return {ci,disp,has:!!pdata};
+}
+
+/* ============ UNDO ============ */
+function snapshot(){ try{ undoStack.push(JSON.stringify({data,locked,targets,names,resAllow:document.getElementById('resAllow').value})); if(undoStack.length>30)undoStack.shift(); }catch(e){} }
+function undo(){ if(!undoStack.length){ toast('Nothing to undo'); return; }
+  const p=JSON.parse(undoStack.pop()); data=p.data; locked=p.locked; targets=p.targets; names=p.names;
+  if(p.resAllow!=null)document.getElementById('resAllow').value=p.resAllow; populateRange(); render(); toast('Undone'); }
+
+/* ============ THEME ============ */
+function toggleTheme(){ const h=document.documentElement; const n=h.getAttribute('data-theme')==='dark'?'light':'dark'; h.setAttribute('data-theme',n); document.getElementById('themeLabel').textContent=n.toUpperCase(); try{localStorage.setItem('sched_theme',n);}catch(e){} }
+(function(){ try{const t=localStorage.getItem('sched_theme'); if(t){document.documentElement.setAttribute('data-theme',t); document.getElementById('themeLabel').textContent=t.toUpperCase();}}catch(e){} })();
+
+/* ============ MONTH LIFECYCLE ============ */
+/* Every month you touch is kept in `months` (and mirrored to localStorage), so switching
+   months — even by accident — never discards what you entered. Come back and it's all there. */
+function blankMonth(y,m){ const N=dim(y,m),d={},l={}; for(let i=1;i<=N;i++){const k=key(y,m,i);d[k]={0:"OFF",1:"OFF",2:"OFF",3:"OFF"};l[k]={0:false,1:false,2:false,3:false};} return {data:d,locked:l}; }
+function ensureLocked(mo,y,m){ const N=dim(y,m); for(let i=1;i<=N;i++){ const k=key(y,m,i); if(!mo.data[k])mo.data[k]={0:"OFF",1:"OFF",2:"OFF",3:"OFF"}; if(!mo.locked)mo.locked={}; if(!mo.locked[k])mo.locked[k]={0:false,1:false,2:false,3:false}; } }
+function switchMonth(){
+  const y=+yearSel.value,m=+monthSel.value, ym=y+'_'+m;
+  if(!months[ym]) months[ym]=blankMonth(y,m); else ensureLocked(months[ym],y,m);
+  data=months[ym].data; locked=months[ym].locked; curYM=ym;
+  undoStack=[]; history=[];                       // undo & saved options are per-month
+  populateRange(); render(); renderVersions();
+}
+function initMonth(){ switchMonth(); }             // back-compat alias
+function persistWorking(){ try{ localStorage.setItem('sched_working', JSON.stringify({v:4,months,curYM,names,targets,resAllow:document.getElementById('resAllow').value})); }catch(e){} }
+function loadWorking(){ try{ const s=localStorage.getItem('sched_working'); if(!s)return; const w=JSON.parse(s);
+  if(w.months)months=w.months; if(w.names)names=w.names; if(w.targets)targets=w.targets;
+  if(w.resAllow!=null)document.getElementById('resAllow').value=w.resAllow;
+  if(w.curYM){ const p=w.curYM.split('_'); yearSel.value=p[0]; monthSel.value=p[1]; } }catch(e){} }
+function populateRange(){
+  const y=+yearSel.value,m=+monthSel.value,N=dim(y,m);
+  const e=document.getElementById('rEmp'); e.innerHTML=''; names.forEach((n,i)=>e.add(new Option(n,i)));
+  const s=document.getElementById('rStart'),en=document.getElementById('rEnd'); s.innerHTML='';en.innerHTML='';
+  for(let d=1;d<=N;d++){ s.add(new Option(d,d)); en.add(new Option(d,d)); }
+}
+
+/* ============ EDITS ============ */
+function setCell(k,i,val){ data[k][i]=val; locked[k][i]=LOCKABLE[val]; }
+function updateCell(k,i,val){ snapshot(); setCell(k,i,val); render(); }
+function updateTarget(i,v){ snapshot(); targets[i]=parseFloat(v)||160; render(); }
+function updateName(i,v){ snapshot(); names[i]=v.trim()||`Employee ${i+1}`; populateRange(); }
+function applyRange(){
+  const y=+yearSel.value,m=+monthSel.value;
+  const i=+document.getElementById('rEmp').value, type=document.getElementById('rType').value;
+  let a=+document.getElementById('rStart').value, b=+document.getElementById('rEnd').value;
+  if(a>b)[a,b]=[b,a];
+  snapshot();
+  for(let d=a;d<=b;d++) setCell(key(y,m,d),i,type);
+  render(); toast(`Set ${SHORT[type]} for ${names[i]}, day ${a}–${b}`);
+}
+function clearAll(){ if(confirm('Clear all entries for this month? (Undo will bring them back.)')){ snapshot(); const y=+yearSel.value,m=+monthSel.value; months[curYM]=blankMonth(y,m); data=months[curYM].data; locked=months[curYM].locked; render(); renderVersions(); toast('Month cleared'); } }
+
+/* ============ COPY / MOVE this month's entries to another month (same day numbers) ============ */
+function copyToMonth(move){
+  const val=document.getElementById('moveTarget').value; if(!val)return;
+  const p=val.split('_'), ty=+p[0], tm=+p[1];
+  if(ty===+yearSel.value&&tm===+monthSel.value){ toast('Pick a different month',''); return; }
+  const y=+yearSel.value,m=+monthSel.value, sN=dim(y,m), tN=dim(ty,tm), tk=ty+'_'+tm;
+  if(!months[tk]) months[tk]=blankMonth(ty,tm); else ensureLocked(months[tk],ty,tm);
+  const tgt=months[tk]; let moved=0,dropped=0;
+  for(let d=1;d<=sN;d++){ for(let e=0;e<4;e++){ const v=data[key(y,m,d)][e]; if(v==='OFF')continue;
+    if(d>tN){ dropped++; continue; }
+    tgt.data[key(ty,tm,d)][e]=v; tgt.locked[key(ty,tm,d)][e]=LOCKABLE[v]; moved++; } }
+  if(move){ months[curYM]=blankMonth(y,m); }
+  persistWorking();
+  yearSel.value=ty; monthSel.value=tm; switchMonth();   // jump to the target so you see the result
+  toast(`${move?'Moved':'Copied'} ${moved} entr${moved===1?'y':'ies'} to ${MON3[tm]} ${ty}`+(dropped?` · ${dropped} dropped (past month end)`:''));
+}
+function populateMoveTarget(){
+  const sel=document.getElementById('moveTarget'); if(!sel)return; sel.innerHTML='';
+  for(let y=nowY;y<=nowY+2;y++) for(let m=0;m<12;m++) sel.add(new Option(`${MON3[m]} ${y}`, y+'_'+m));
+  // default to the month after the current one
+  let ny=+yearSel.value,nm=+monthSel.value+1; if(nm>11){nm=0;ny++;} if(ny<=nowY+2) sel.value=ny+'_'+nm;
+}
+
+/* ============ PAINT (click / drag to set cells) ============ */
+let activeBrush='SHIFT', painting=false;
+function setBrush(b){ activeBrush=b; document.querySelectorAll('.brush').forEach(x=>x.classList.toggle('active',x.dataset.b===b)); }
+function paintEl(td){ if(!td||!td.classList||!td.classList.contains('cell'))return;
+  const k=td.dataset.k, e=+td.dataset.e; if(k==null||isNaN(e))return; if(data[k][e]===activeBrush)return;
+  setCell(k,e,activeBrush);
+  td.classList.remove('s-OFF','s-SHIFT','s-VACATION','s-SICK','s-RESERVED'); td.classList.add('s-'+activeBrush);
+  td.textContent=SHORT[activeBrush];
+}
+function initPaint(){
+  const tbl=document.getElementById('tbl');
+  document.getElementById('brushes').addEventListener('click',ev=>{ const b=ev.target.closest('.brush'); if(b)setBrush(b.dataset.b); });
+  tbl.addEventListener('pointerdown',ev=>{ const td=ev.target.closest('.cell'); if(!td)return; ev.preventDefault(); painting=true; snapshot(); paintEl(td); });
+  tbl.addEventListener('pointermove',ev=>{ if(!painting)return; const el=document.elementFromPoint(ev.clientX,ev.clientY); paintEl(el&&el.closest?el.closest('.cell'):null); });
+  document.addEventListener('pointerup',()=>{ if(painting){ painting=false; render(); } });
+  document.addEventListener('pointercancel',()=>{ if(painting){ painting=false; render(); } });
+}
+
+/* ============ SOLVER CORE ============ */
+/* maxRun / runOkIfOn both fold in `carry` — the run continuing from the previous month —
+   whenever a work run reaches day 0, so the 4-day cap is enforced across the boundary. */
+function maxRun(grid,e){let r=0,mx=0;for(let d=0;d<grid.length;d++){if(isWork(grid[d][e])){r=(d===0)?carry[e]+1:r+1;if(r>mx)mx=r;}else r=0;}return mx;}
+function runOkIfOn(grid,d,e){let l=0;for(let i=d-1;i>=0&&isWork(grid[i][e]);i--)l++;if(l===d)l+=carry[e];let r=0;for(let i=d+1;i<grid.length&&isWork(grid[i][e]);i++)r++;return(l+1+r)<=MAX_STREAK;}
+function hoursOf(grid,e){let h=0;for(let d=0;d<grid.length;d++)if(isWork(grid[d][e]))h+=SHIFT_HOURS;return h;}
+function cnt(grid,d){let c=0;for(let e=0;e<4;e++)if(isWork(grid[d][e]))c++;return c;}
+function eligible(grid,d,e,tg){ if(grid[d][e]!=="OFF")return false; if(hoursOf(grid,e)+SHIFT_HOURS>tg[e]+10)return false; if(!runOkIfOn(grid,d,e))return false; return true; }
+/* Rhythm penalty for one employee. Work-run length preference: a 3-day burst is ideal,
+   4 days is allowed but discouraged, 2 days is fine, a lone single day is bad. Rest gaps
+   want to be 2 days, so a single day off wedged between work blocks is penalized. */
+function segPenalty(grid,e,N){
+  let c=0,d=0;
+  while(d<N){
+    if(isWork(grid[d][e])){ let len=0; while(d<N&&isWork(grid[d][e])){len++;d++;}
+      if(len===1)c+=80; else if(len===2)c+=10; else if(len===4)c+=40; else if(len>4)c+=200; // len===3 → 0 (ideal)
+    } else { const s=d; while(d<N&&!isWork(grid[d][e]))d++; const len=d-s;
+      if(s>0&&d<N&&len===1)c+=45;                           // single rest day wedged between work blocks
+    }
+  }
+  return c;
+}
+/* Per-month lookup tables (min/max coverage + weekend flag) so the hot loop never
+   allocates Date objects. Built once per optimize run. */
+function monthMeta(y,m){ const N=dim(y,m),MN=new Array(N),MX=new Array(N),WE=new Array(N);
+  for(let d=0;d<N;d++){ const w=new Date(y,m,d+1).getDay(); WE[d]=(w===0||w===6); MN[d]=w===0?1:2; MX[d]=w===0?1:(w===6?2:3); }
+  return {MN,MX,WE}; }
+/* Full cost: coverage (heavy soft), hour target band, rhythm, and weekend fairness.
+   Single pass tallies each employee's shifts + weekend shifts to keep it fast. */
+function costFn(grid,tg,meta){
+  const N=grid.length, {MN,MX,WE}=meta; let c=0;
+  const tot=[0,0,0,0], we=[0,0,0,0];
+  for(let d=0;d<N;d++){
+    let cc=0;
+    for(let e=0;e<4;e++) if(isWork(grid[d][e])){ cc++; tot[e]++; if(WE[d])we[e]++; }
+    if(cc<MN[d])c+=(MN[d]-cc)*800; if(cc>MX[d])c+=(cc-MX[d])*800;   // coverage kept near-hard
+  }
+  for(let e=0;e<4;e++){
+    const h=tot[e]*SHIFT_HOURS,t=tg[e],fl=t-1,ce=t+10,dev=h-t; c+=dev*dev;
+    if(h<fl)c+=500+(fl-h)*200; if(h>ce)c+=1000+(h-ce)*200;
+    c+=segPenalty(grid,e,N);
+  }
+  // Weekend fairness: each person's weekend duty should be proportional to how much they
+  // work overall, so nobody is stuck with all the weekends.
+  let sumWE=0,sumSh=0; for(let e=0;e<4;e++){ sumWE+=we[e]; sumSh+=tot[e]; }
+  if(sumSh>0){ const frac=sumWE/sumSh; for(let e=0;e<4;e++){ const dv=we[e]-tot[e]*frac; c+=dv*dv*FAIR_W; } }
+  return c;
+}
+/* Seed a feasible-ish roster: fill each day up to its minimum, spread by remaining need */
+function buildFeasible(grid,tg,rand,y,m){
+  for(let d=0;d<grid.length;d++){ const[mn]=coverageRange(y,m,d+1); let c=cnt(grid,d);
+    while(c<mn){ const cd=[0,1,2,3].filter(e=>grid[d][e]==="OFF"&&runOkIfOn(grid,d,e)); if(!cd.length)break;
+      cd.sort((a,b)=>(tg[b]-hoursOf(grid,b))-(tg[a]-hoursOf(grid,a))+(rand()-.5)); grid[d][cd[0]]="SHIFT"; c++; } }
+}
+/* Simulated annealing. Moves never touch V/S/R or locked cells and never create a run > 4.
+     • ROTATION (dominant): employees A and B trade two days — A gives up d1 & takes d2,
+       B gives up d2 & takes d1. Daily coverage AND each person's total shift count are
+       preserved, so the move is judged purely on the soft rhythm delta. This is the move
+       that untangles jagged patterns even when capacity is tight and hours are pinned
+       (where a plain add/remove/swap would blow someone out of their hour band).
+     • TOGGLE (occasional): flip one cell, using legitimate coverage slack (a weekday's
+       2↔3 band) to pull everyone up to their hour floor when there's headroom.
+   Coverage and hour limits are heavy soft penalties. */
+function optimize(grid,lock,tg,rand,iters,y,m){
+  const N=grid.length, pick=arr=>arr[Math.floor(rand()*arr.length)];
+  const meta=monthMeta(y,m), MN=meta.MN, MX=meta.MX;
+  let cur=grid, curC=costFn(cur,tg,meta), best=cur.map(r=>r.slice()), bestC=curC, T=60;
+  const cool=Math.pow(0.02/T,1/iters);
+  for(let it=0;it<iters;it++){ T*=cool;
+    let chg=null;
+    if(rand()<0.82){ // 2-day rotation (coverage- and count-preserving)
+      const a=Math.floor(rand()*4); const aW=[],aO=[];
+      for(let d=0;d<N;d++){ if(lock[d][a])continue; if(cur[d][a]==="SHIFT")aW.push(d); else if(cur[d][a]==="OFF")aO.push(d); }
+      if(!aW.length||!aO.length) continue;
+      const d1=pick(aW), d2=pick(aO);
+      const bs=[0,1,2,3].filter(b=>b!==a&&cur[d2][b]==="SHIFT"&&!lock[d2][b]&&cur[d1][b]==="OFF"&&!lock[d1][b]);
+      if(!bs.length) continue; const b=pick(bs);
+      cur[d1][a]="OFF"; cur[d2][b]="OFF";
+      if(!runOkIfOn(cur,d2,a)||!runOkIfOn(cur,d1,b)){ cur[d1][a]="SHIFT"; cur[d2][b]="SHIFT"; continue; }
+      cur[d2][a]="SHIFT"; cur[d1][b]="SHIFT";
+      chg=[[d1,a,"SHIFT"],[d2,b,"SHIFT"],[d2,a,"OFF"],[d1,b,"OFF"]];
+    } else { // single toggle within coverage band (adjusts counts / reaches hour floor)
+      const d=Math.floor(rand()*N), e=Math.floor(rand()*4); if(lock[d][e]) continue;
+      const v=cur[d][e]; if(v!=="OFF"&&v!=="SHIFT") continue;
+      const cc=cnt(cur,d);
+      if(v==="OFF"){ if(cc>=MX[d]||!runOkIfOn(cur,d,e)) continue; cur[d][e]="SHIFT"; }  // never exceed daily max
+      else { if(cc<=MN[d]) continue; cur[d][e]="OFF"; }                                // never drop below daily min
+      chg=[[d,e,v]];
+    }
+    const nc=costFn(cur,tg,meta), delta=nc-curC;
+    if(delta<=0||rand()<Math.exp(-delta/Math.max(T,1e-4))){ curC=nc; if(nc<bestC){bestC=nc;best=cur.map(r=>r.slice());} }
+    else for(const[dd,ee,vv]of chg) cur[dd][ee]=vv;        // revert
+  }
+  return{grid:best,cost:bestC};
+}
+function rng(s){let a=s>>>0;return function(){a|=0;a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
+
+function runAuto(){
+  const y=+yearSel.value,m=+monthSel.value,N=dim(y,m);
+  snapshot();                              // allow undo of an auto-run
+  carry=computeCarry(y,m).ci;              // enforce the 4-day cap across the month boundary
+  const restarts=+document.getElementById('iters').value, itPer=45000;
+  // base grid: keep locked cells (V/S/R & manual W), wipe previous AUTO shifts
+  const base=[],lockArr=[];
+  for(let d=1;d<=N;d++){ const k=key(y,m,d); const row=[],lr=[];
+    for(let i=0;i<4;i++){ let v=data[k][i]; if(v==="SHIFT"&&!locked[k][i]) v="OFF"; row.push(v); lr.push(!!locked[k][i]); }
+    base.push(row); lockArr.push(lr); }
+  let bestRes=null;
+  for(let r=0;r<restarts;r++){ const rand=rng((Date.now()&0xffff)+r*7919+1); const g=base.map(row=>row.slice());
+    buildFeasible(g,targets,rand,y,m); const res=optimize(g,lockArr,targets,rand,itPer,y,m);
+    if(!bestRes||res.cost<bestRes.cost)bestRes=res; }
+  // write back
+  for(let d=1;d<=N;d++){ const k=key(y,m,d); for(let i=0;i<4;i++){ const v=bestRes.grid[d-1][i]; if(!locked[k][i]) data[k][i]=v; } }
+  render();
+  pushVersion('Auto');                     // keep it as a comparable option
+  // report understaffed days
+  const us=understaffed(y,m);
+  if(us.length) toast(`Applied best of ${restarts} runs · ${us.length} day(s) understaffed (see footer): forced by absences + 4-day cap`,'warnb');
+  else toast(`Applied best of ${restarts} runs · coverage & limits satisfied`);
+}
+function understaffed(y,m){ const N=dim(y,m),out=[]; for(let d=1;d<=N;d++){ const k=key(y,m,d),[mn]=coverageRange(y,m,d); let c=0; for(let i=0;i<4;i++)if(isWork(data[k][i]))c++; if(c<mn)out.push(d);} return out; }
+
+/* ============ RENDER ============ */
+function render(){
+  const y=+yearSel.value,m=+monthSel.value,N=dim(y,m);
+  if(curYM){ months[curYM]={data,locked}; persistWorking(); }   // keep the store & backup in sync with live edits
+  const todayY=new Date().getFullYear(),todayM=new Date().getMonth(),todayD=new Date().getDate();
+  const cinfo=computeCarry(y,m); carry=cinfo.ci;   // carry-in from previous month (drives streak cap)
+  const ctxH=cinfo.disp;                            // last-2-days context columns
+  // grid arrays for streak calc
+  const grid=[]; for(let d=1;d<=N;d++){const k=key(y,m,d);grid.push([data[k][0],data[k][1],data[k][2],data[k][3]]);}
+
+  let h1=`<tr><th class="sticky">Employee · Target h</th>`, h2=`<tr><th class="sticky">Weekday</th>`;
+  ctxH.forEach(x=>{ h1+=`<th class="ctx" title="Previous month — reference only">${x.label}</th>`; h2+=`<th class="ctx">${x.wd}</th>`; });
+  for(let d=1;d<=N;d++){ const w=new Date(y,m,d).getDay(); const we=(w===0||w===6); const nm=new Date(y,m,d).toLocaleDateString('en-US',{weekday:'narrow'}); const tdy=(y===todayY&&m===todayM&&d===todayD)?' today':'';
+    h1+=`<th class="${we?'weekend':''}${tdy}">${d}</th>`; h2+=`<th class="${we?'weekend':''}">${nm}</th>`; }
+  h1+=`<th class="sum">Hours</th><th class="sum">Shifts</th><th class="sum">Wknd</th><th class="sum">R</th><th class="sum">Streak</th>`;
+  h2+=`<th class="sum" colspan="5">summary</th>`;
+  document.getElementById('thead').innerHTML=h1+'</tr>'+h2+'</tr>';
+
+  const daily=Array(N+1).fill(0);
+  let body='';
+  names.forEach((nm,i)=>{
+    let row=`<tr><td class="sticky"><div class="emp-row"><input class="emp-name" value="${nm.replace(/"/g,'&quot;')}" onchange="updateName(${i},this.value)" title="Click to rename"><input type="number" class="target-input" value="${targets[i]}" onchange="updateTarget(${i},this.value)" title="Monthly target hours">h</div></td>`;
+    ctxH.forEach(x=>{ const v=x.vals[i]; row+=`<td class="ctx s-${v||'OFF'}">${v?SHORT[v]:'·'}</td>`; });
+    let hrs=0,shifts=0,resCount=0,wknd=0;
+    for(let d=1;d<=N;d++){ const k=key(y,m,d); const w=new Date(y,m,d).getDay(); const we=(w===0||w===6); const v=data[k][i];
+      if(v==="SHIFT"){daily[d]++;hrs+=SHIFT_HOURS;shifts++;if(we)wknd++;} if(v==="RESERVED")resCount++;
+      row+=`<td class="cell ${we?'weekend':''} s-${v}" data-k="${k}" data-e="${i}">${SHORT[v]}</td>`;
+    }
+    const mr=maxRun(grid,i);
+    const t=targets[i],fl=t-1,ce=t+10; const oob=hrs<fl||hrs>ce;
+    const allow=+document.getElementById('resAllow').value;
+    const resWarn=resCount>allow?'warn':'';
+    row+=`<td class="sum ${oob?'warn':'ok'}" title="floor ${fl} / ceiling ${ce}">${hrs}h</td><td class="sum">${shifts}</td><td class="sum" title="weekend shifts">${wknd}</td><td class="sum ${resWarn}" title="allowance ${allow}">${resCount}</td><td class="sum ${mr>4?'warn':''}">${mr}d</td></tr>`;
+    body+=row;
+  });
+  document.getElementById('tbody').innerHTML=body;
+
+  let foot=`<tr><td class="sticky">Daily staffing</td>`;
+  ctxH.forEach(()=>{ foot+=`<td class="ctx"></td>`; });
+  for(let d=1;d<=N;d++){ const w=new Date(y,m,d).getDay(); const we=(w===0||w===6); const[mn,mx]=coverageRange(y,m,d); const c=daily[d]; const ok=c>=mn&&c<=mx;
+    foot+=`<td class="${we?'weekend':''} ${ok?'ok':'warn'}" title="need ${mn===mx?mn:mn+'-'+mx}">${c}</td>`; }
+  foot+=`<td class="sum" colspan="5">Sun 1 · Sat 2 · Wk 2–3</td></tr>`;
+  document.getElementById('tfoot').innerHTML=foot;
+
+  // notes
+  const us=understaffed(y,m);
+  const spread=names.map((n,i)=>`${SHORT_NAME(n)} ${hoursOf(grid,i)}h`).join('  ·  ');
+  document.getElementById('notes').innerHTML=
+    `<b>Hours:</b> ${spread}` +
+    (us.length?`<br><b style="color:var(--danger)">Understaffed day(s):</b> ${us.join(', ')} — occurs only when absences + the 4-day cap make full coverage impossible.`:``) +
+    `<br><b>Boundary:</b> ${cinfo.has?`the two shaded columns show the end of the previous month — the 4-day cap counts across the boundary.`:`save the previous month as a preset and its last 2 days will show here (shaded) so the 4-day cap carries across the boundary.`}` +
+    `<br><b>Locks:</b> V / S / R and any W you set by hand are never overwritten by Auto-Schedule; it only fills empty (–) cells and rearranges its own shifts (also balancing weekend duty fairly).`;
+}
+function SHORT_NAME(n){return n.length>10?n.slice(0,9)+'…':n;}
+
+/* ============ VERSION HISTORY (last 3, for comparison / team voting) ============ */
+function versionStats(dat,y,m){
+  const N=dim(y,m); const hours=[],wknd=[]; let jag=0;
+  for(let e=0;e<4;e++){ let h=0,wc=0;
+    for(let d=1;d<=N;d++){ if(dat[key(y,m,d)][e]==="SHIFT"){ h+=SHIFT_HOURS; const w=new Date(y,m,d).getDay(); if(w===0||w===6)wc++; } }
+    hours.push(h); wknd.push(wc);
+    // jaggedness: single work days + single interior rests
+    let d=1; const on=x=>dat[key(y,m,x)][e]==="SHIFT";
+    while(d<=N){ if(on(d)){ let l=0; while(d<=N&&on(d)){l++;d++;} if(l===1)jag++; } else { const s=d; while(d<=N&&!on(d))d++; if(s>1&&d<=N&&d-s===1)jag++; } }
+  }
+  return {hours,wknd,jag};
+}
+function pushVersion(src){
+  const y=+yearSel.value,m=+monthSel.value;
+  const dcopy=JSON.parse(JSON.stringify(data)), lcopy=JSON.parse(JSON.stringify(locked));
+  history.unshift({id:Date.now()+''+Math.floor(Math.random()*99), ts:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}), src, data:dcopy, locked:lcopy, stats:versionStats(dcopy,y,m)});
+  history=history.slice(0,3);
+  renderVersions();
+}
+function saveOption(){ pushVersion('Manual'); toast('Saved as an option for comparison'); }
+function recallVersion(id){ const v=history.find(x=>x.id===id); if(!v)return; snapshot();
+  data=JSON.parse(JSON.stringify(v.data)); locked=JSON.parse(JSON.stringify(v.locked)); render(); toast(`Loaded option (${v.src} · ${v.ts})`); }
+function renderVersions(){
+  const el=document.getElementById('versions'); if(!el)return;
+  if(!history.length){ el.innerHTML=''; return; }
+  let html=`<h3>Saved options — compare & pick (last 3)</h3><table class="vtable"><tr><th>Metric</th>`;
+  history.forEach((v,i)=>html+=`<th>Opt ${i+1}<br><span style="font-weight:400;font-size:.62rem;color:var(--muted)">${v.src} · ${v.ts}</span></th>`);
+  html+=`</tr>`;
+  names.forEach((nm,e)=>{ html+=`<tr><td class="lbl">${SHORT_NAME(nm)}</td>`;
+    history.forEach(v=>html+=`<td>${v.stats.hours[e]}h<span style="color:var(--muted)"> · ${v.stats.wknd[e]}wk</span></td>`);
+    html+=`</tr>`; });
+  html+=`<tr><td class="lbl">Weekend spread</td>`;
+  history.forEach(v=>{ const w=v.stats.wknd; const sp=Math.max(...w)-Math.min(...w); html+=`<td title="max−min weekend shifts">${sp===0?'even':'±'+sp}</td>`; });
+  html+=`</tr><tr><td class="lbl">Jaggedness</td>`;
+  history.forEach(v=>html+=`<td>${v.stats.jag}</td>`);
+  html+=`</tr><tr><td class="lbl"></td>`;
+  history.forEach(v=>html+=`<td><button class="btn vbtn" onclick="recallVersion('${v.id}')">Load</button></td>`);
+  html+=`</tr></table><div style="font-size:.66rem;color:var(--muted);margin-top:8px">Each Auto-Schedule is saved here automatically. Screenshot this table to share the options with your team. Lower jaggedness = smoother; "even" weekend spread = fairest.</div>`;
+  el.innerHTML=html;
+}
+
+/* ============ PRESETS ============ */
+function presetKey(){return `sched_preset_${yearSel.value}_${monthSel.value}`;}
+function savePreset(){ try{ localStorage.setItem(presetKey(),JSON.stringify({names,targets,data,locked,resAllow:document.getElementById('resAllow').value})); toast(`Preset saved · ${MONTHS[+monthSel.value]} ${yearSel.value}`);}catch(e){toast('Save failed: '+e.message,'err');} }
+function loadPreset(){ try{ const s=localStorage.getItem(presetKey()); if(!s){toast(`No preset for ${MONTHS[+monthSel.value]} ${yearSel.value}`,'warnb');return;} snapshot(); const p=JSON.parse(s); names=p.names||names; targets=p.targets||targets; data=p.data; locked=p.locked||{}; if(p.resAllow!=null)document.getElementById('resAllow').value=p.resAllow; // backfill locked if missing
+    Object.keys(data).forEach(k=>{ if(!locked[k])locked[k]={0:false,1:false,2:false,3:false}; }); populateRange(); render(); toast(`Preset loaded · ${MONTHS[+monthSel.value]} ${yearSel.value}`);}catch(e){toast('Load failed: '+e.message,'err');} }
+
+/* ============ FILE SAVE / LOAD (portable backup — works from a local file, no server) ============ */
+function lsKeys(){ const a=[]; for(let i=0;i<localStorage.length;i++)a.push(localStorage.key(i)); return a; }
+function exportFile(){
+  try{
+    persistWorking();  // make sure every touched month is in the store
+    const store={}; lsKeys().forEach(k=>{ if(k&&k.indexOf('sched_')===0) store[k]=localStorage.getItem(k); });
+    const payload={ app:'scheduler', version:4, savedAt:new Date().toISOString(),
+      current:{ y:+yearSel.value, m:+monthSel.value }, store };
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=`scheduler-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('Backup file downloaded');
+  }catch(e){ toast('Export failed: '+e.message,'err'); }
+}
+function importFile(file){
+  if(!file)return; const r=new FileReader();
+  r.onload=()=>{ try{
+    const p=JSON.parse(r.result);
+    if(p.app!=='scheduler'||!p.store) throw new Error('not a scheduler backup');
+    if(!confirm('Load this backup? It replaces all months currently in this browser.')) return;
+    lsKeys().filter(k=>k.indexOf('sched_')===0).forEach(k=>localStorage.removeItem(k));
+    Object.keys(p.store).forEach(k=>localStorage.setItem(k,p.store[k]));
+    months={}; loadWorking();                         // rehydrate all months from the backup
+    if(p.current){ yearSel.value=p.current.y; monthSel.value=p.current.m; }
+    curYM=''; switchMonth(); persistWorking();
+    toast('Backup loaded');
+  }catch(e){ toast('Load failed: '+e.message,'err'); } };
+  r.readAsText(file);
+}
+
+/* ============ EXPORT ============ */
+function exportCSV(){
+  const y=+yearSel.value,m=+monthSel.value,N=dim(y,m);
+  let csv='Employee,Target,'+Array.from({length:N},(_,i)=>i+1).join(',')+',TotalHours,Shifts,Reserved\n';
+  names.forEach((nm,i)=>{ let r=`"${nm}",${targets[i]}`,h=0,s=0,rc=0;
+    for(let d=1;d<=N;d++){const v=data[key(y,m,d)][i];r+=','+SHORT[v];if(v==="SHIFT"){h+=SHIFT_HOURS;s++;}if(v==="RESERVED")rc++;}
+    csv+=r+`,${h},${s},${rc}\n`; });
+  let sr='Daily staffing,,'; for(let d=1;d<=N;d++){let c=0;for(let i=0;i<4;i++)if(isWork(data[key(y,m,d)][i]))c++;sr+=c+(d<N?',':'');}
+  csv+=sr+'\n';
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=`Schedule_${y}_${MONTHS[m]}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  toast('CSV exported');
+}
+
+loadWorking();
+switchMonth();
+populateMoveTarget();
+initPaint();
+</script>
+</body>
+</html>
